@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sumeet_Leave_Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; font-family: 'Montserrat', sans-serif; margin: 0; padding: 0; }
+        body { background-color: #f0f2f5; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+
+        /* Login Screen Styling */
+        #loginOverlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+            display: flex; justify-content: center; align-items: center; z-index: 9999;
+        }
+        .login-box {
+            background: white; padding: 30px; border-radius: 15px; width: 90%; max-width: 360px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3); text-align: center;
+        }
+        .login-box h2 { color: #1e40af; margin-bottom: 25px; font-size: 18px; font-weight: 700; }
+        .login-box input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 8px; outline: none; font-size: 16px; }
+        .login-box button { width: 100%; padding: 14px; background: #10b981; color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 16px; }
+        
+        /* Main Application Layout */
+        #mainContent { display: none; width: 100%; flex-direction: column; align-items: center; padding: 10px; }
+
+        .input-panel { 
+            background: #ffffff; width: 100%; max-width: 500px; padding: 20px; 
+            border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); 
+            margin-bottom: 20px; border-top: 6px solid #2563eb;
+        }
+        .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        @media (min-width: 480px) { .grid { grid-template-columns: 1fr 1fr; } }
+        
+        .input-group { display: flex; flex-direction: column; margin-bottom: 10px; }
+        .input-group label { font-size: 12px; font-weight: 600; margin-bottom: 5px; color: #444; }
+        .input-group input, .input-group select { padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; outline: none; -webkit-appearance: none; }
+
+        /* Mobile Preview Scaler */
+        .preview-wrapper { width: 100%; overflow-x: auto; background: #cbd5e1; padding: 15px; border-radius: 10px; display: flex; justify-content: center; }
+        
+        .page { 
+            width: 210mm; height: 297mm; background: white; padding: 12mm; 
+            position: relative; color: #000; border: 3px solid #000; 
+            display: flex; flex-direction: column; flex-shrink: 0;
+        }
+
+        /* Mobile View Scaling */
+        @media screen and (max-width: 800px) {
+            .page { transform: scale(0.35); transform-origin: top center; margin-bottom: -190mm; }
+        }
+
+        .title-box { background: black; color: white; padding: 8px 45px; border-radius: 4px; font-size: 20px; font-weight: 700; display: inline-block; }
+        .form-row { display: flex; margin-bottom: 15px; align-items: flex-end; }
+        .label { font-weight: 700; font-size: 14px; white-space: nowrap; }
+        .val { flex-grow: 1; margin-left: 10px; font-weight: 600; font-size: 15px; border-bottom: 1.5px solid #000; min-height: 22px; padding-left: 5px; }
+        .square { border: 2.5px solid black; width: 35px; height: 35px; margin-left: 10px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; }
+        
+        .print-btn { background: #10b981; color: white; border: none; padding: 16px; border-radius: 10px; cursor: pointer; font-weight: 700; width: 100%; margin-top: 15px; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+
+        @media print {
+            @page { size: A4 portrait; margin: 0; }
+            #loginOverlay, .input-panel, .print-btn { display: none !important; }
+            body { background: white; padding: 0; margin: 0; }
+            #mainContent { display: block; }
+            .preview-wrapper { background: none; padding: 0; overflow: visible; }
+            .page { transform: scale(1) !important; margin: 0 !important; border: 3px solid #000; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loginOverlay">
+        <div class="login-box">
+            <h2 style="letter-spacing: 1px; margin-bottom: 5px;">SUMEET ELKO</h2>
+            <p style="font-size: 12px; margin-bottom: 20px; color: #666;">LEAVE PORTAL LOGIN</p>
+            <input type="text" id="username" placeholder="Username / ID" spellcheck="false">
+            <input type="password" id="password" placeholder="Mobile Number (Password)">
+            <button onclick="checkLogin()">LOGIN</button>
+            <p id="loginError" style="color:red; font-size:12px; margin-top:10px; display:none;">चुकीचा ID किंवा Password!</p>
+        </div>
+    </div>
+
+    <div id="mainContent">
+        <div class="input-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3 style="font-size: 15px; color: #1e40af;">Leave Entry Form</h3>
+                <span id="status" style="font-size:10px; color:orange; font-weight: bold;">● Connecting...</span>
+            </div>
+            
+            <div class="grid">
+                <div class="input-group"><label>Employee Code</label><input type="number" id="inID" placeholder="उदा. 101" onkeyup="updateLive()"></div>
+                <div class="input-group">
+                    <label>Leave Type</label>
+                    <select id="inLeaveType" onchange="updateLive()">
+                        <option value="">निवडा</option>
+                        <option value="Casual">Casual</option>
+                        <option value="Sick">Sick</option>
+                        <option value="Others">Others</option>
+                    </select>
+                </div>
+                <div class="input-group"><label>From Date</label><input type="date" id="inFrom" onchange="updateLive()"></div>
+                <div class="input-group"><label>To Date</label><input type="date" id="inTo" onchange="updateLive()"></div>
+            </div>
+            <div class="input-group"><label>Reason for Leave</label><input type="text" id="inReason" placeholder="रजेचे कारण" onkeyup="updateLive()"></div>
+            <div class="input-group"><label>Contact & Address during leave</label><input type="text" id="inAddress" placeholder="पत्ता आणि फोन नंबर" onkeyup="updateLive()"></div>
+            
+            <button class="print-btn" onclick="window.print()">PRINT / DOWNLOAD PDF</button>
+        </div>
+
+        <div class="preview-wrapper">
+            <div class="page" id="printable">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <div>
+                        <div style="font-size:28px; font-weight:700;">SUMEET</div>
+                        <div style="letter-spacing:5px; font-weight:700; font-size:14px;">E L K O</div>
+                    </div>
+                    <div style="text-align: right; font-weight: 700; font-size: 14px;">Date: <span id="outDate"></span></div>
+                </div>
+
+                <div style="text-align: center; margin-top: 10px; margin-bottom: 20px;"><div class="title-box">LEAVE APPLICATION</div></div>
+
+                <div class="form-row">
+                    <span class="label">Name:</span><span id="outName" class="val"></span>
+                    <span class="label" style="margin-left:15px;">EMP ID:</span><span id="outID" class="val" style="flex-grow:0; width:60px;"></span>
+                    <span class="label" style="margin-left:15px;">DESIG:</span><span id="outDesig" class="val"></span>
+                </div>
+
+                <p style="font-weight: 700; font-size: 15px; margin-top: 10px; margin-bottom: 5px;">Nature of leave requested for</p>
+                <div style="border-bottom: 2.5px solid black; margin-bottom: 15px;"></div>
+
+                <div style="display: flex; margin-bottom: 20px;">
+                    <div style="display:flex; align-items:center; margin-right:40px;"><span class="label">Casual</span><div class="square" id="tickCasual"></div></div>
+                    <div style="display:flex; align-items:center; margin-right:40px;"><span class="label">Sick</span><div class="square" id="tickSick"></div></div>
+                    <div style="display:flex; align-items:center;"><span class="label" style="font-size:12px;">Others</span><div class="square" id="tickOthers" style="width: 80px;"></div></div>
+                </div>
+
+                <div class="form-row"><span class="label">Period For leave:</span><span id="outPeriod" class="val"></span></div>
+                <div class="form-row"><span class="label">Reason For leave:</span><span id="outReason" class="val"></span></div>
+                <div class="form-row" style="margin-top:20px;"><span class="label">Contact & Address:</span><span id="outAddress" class="val"></span></div>
+
+                <div style="display: flex; justify-content: space-between; margin-top: 50px; font-weight: 700;">
+                    <div>Applicant's Signature</div>
+                    <div>Unit Officer- Sign</div>
+                </div>
+
+                <div class="auth-box" style="border: 2.5px solid black; padding: 15px; margin-top: 15px;">
+                    <p style="text-decoration:underline; font-weight:700; margin-bottom:10px;">Employer Authorisation</p>
+                    <div style="text-align:right; margin-bottom:20px; font-weight:700;">Asst. Zonal Manager- Sign</div>
+                    <p style="font-weight:700;">Remarks from Departmental Head</p>
+                    <div style="display:flex; align-items:center; margin:10px 0;">Approved: <div class="square"></div><div style="flex-grow:1; border-bottom:1.5px solid black; margin-left:30px; height:10px;"></div></div>
+                    <div>Non Approved: <div class="square"></div></div>
+                    <p style="margin-top:15px; font-weight:700;">Not sanctioned Reason: _______________________</p>
+                    <div style="text-align:right; margin-top:40px; font-weight:700;">Head of Department-Sign</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // LOGIN DATABASE
+        const users = {
+            "nikhil1": "7066600035", "pravin1": "9082365493", "kiran1": "8108917872",
+            "sameer1": "7972163113", "santosh1": "8655234991", "dattu1": "8655100002",
+            "sagar1": "8976587170", "bhima1": "7498530502", "sahil1": "8689933711",
+            "rohan1": "8591444607", "machindra1": "9370797794", "somnath1": "9920405006",
+            "rohit8222": "7304048222"
+        };
+
+        function checkLogin() {
+            const u = document.getElementById('username').value.trim().toLowerCase();
+            const p = document.getElementById('password').value.trim();
+            if (users[u] && users[u] === p) {
+                document.getElementById('loginOverlay').style.display = 'none';
+                document.getElementById('mainContent').style.display = 'flex';
+                loadData();
+            } else {
+                document.getElementById('loginError').style.display = 'block';
+            }
+        }
+
+        let employeeDb = {};
+        const sheetLink = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT2SjGjEnnZLEJp-F3Uj2jMXkshfMw4_uzYp7VxU85w_Bhsou0JIqm5rmVsajg9rmG40nDD0d9H5hWG/pub?output=csv';
+
+        function loadData() {
+            fetch(sheetLink).then(res => res.text()).then(data => {
+                const rows = data.split('\n');
+                rows.forEach((row, i) => {
+                    if(i === 0 || row.trim() === "") return;
+                    const cols = row.split(',');
+                    if(cols.length >= 3) employeeDb[cols[0].trim()] = { name: cols[1].trim(), desig: cols[2].trim() };
+                });
+                document.getElementById('status').innerText = "● Live Data Connected";
+                document.getElementById('status').style.color = "#059669";
+            });
+        }
+
+        function updateLive() {
+            const id = document.getElementById('inID').value.trim();
+            const type = document.getElementById('inLeaveType').value;
+            
+            if(employeeDb[id]) {
+                document.getElementById('outName').innerText = employeeDb[id].name;
+                document.getElementById('outDesig').innerText = employeeDb[id].desig;
+                document.getElementById('outID').innerText = id;
+            } else {
+                document.getElementById('outName').innerText = "";
+                document.getElementById('outDesig').innerText = "";
+                document.getElementById('outID').innerText = id;
+            }
+
+            const from = document.getElementById('inFrom').value;
+            const to = document.getElementById('inTo').value;
+            if(from && to) {
+                const f = from.split('-').reverse().join('/');
+                const t = to.split('-').reverse().join('/');
+                document.getElementById('outPeriod').innerText = f + " To " + t;
+            }
+
+            document.getElementById('outReason').innerText = document.getElementById('inReason').value;
+            document.getElementById('outAddress').innerText = document.getElementById('inAddress').value;
+            document.getElementById('outDate').innerText = new Date().toLocaleDateString('en-GB');
+
+            document.getElementById('tickCasual').innerText = (type === "Casual") ? "✔" : "";
+            document.getElementById('tickSick').innerText = (type === "Sick") ? "✔" : "";
+            document.getElementById('tickOthers').innerText = (type === "Others") ? "✔" : "";
+        }
+    </script>
+</body>
+</html>
